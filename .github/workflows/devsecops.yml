@@ -8,7 +8,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}/sentinelops-api
+  IMAGE_NAME: ${{ format('{0}/sentinelops-api', github.repository) }}
 
 jobs:
   build-scan-sign:
@@ -33,13 +33,19 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Normalize lowercase image tag
+        id: img
+        run: |
+          LOWER_IMAGE=$(echo "${{ env.IMAGE_NAME }}" | tr '[:upper:]' '[:lower:]')
+          echo "repo=${{ env.REGISTRY }}/${LOWER_IMAGE}" >> "$GITHUB_OUTPUT"
+
       - name: Build container image
         working-directory: ./app
         run: |
           docker build \
             --build-arg APP_VERSION=${{ github.sha }} \
-            -t ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest \
-            -t ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }} \
+            -t ${{ steps.img.outputs.repo }}:latest \
+            -t ${{ steps.img.outputs.repo }}:${{ github.sha }} \
             .
 
       - name: Scan image with Trivy (block on CRITICAL CVEs)
@@ -49,13 +55,13 @@ jobs:
             aquasec/trivy:0.74.0 image \
             --severity CRITICAL \
             --exit-code 1 \
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+            ${{ steps.img.outputs.repo }}:${{ github.sha }}
 
       - name: Push image to GHCR
         if: github.event_name != 'pull_request'
         run: |
-          docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-          docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          docker push ${{ steps.img.outputs.repo }}:${{ github.sha }}
+          docker push ${{ steps.img.outputs.repo }}:latest
 
       - name: Install Cosign
         if: github.event_name != 'pull_request'
@@ -64,5 +70,5 @@ jobs:
       - name: Sign image with Cosign (Keyless OIDC)
         if: github.event_name != 'pull_request'
         run: |
-          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }} | cut -d'@' -f2)
-          cosign sign --yes ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${DIGEST}
+          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' ${{ steps.img.outputs.repo }}:${{ github.sha }} | cut -d'@' -f2)
+          cosign sign --yes ${{ steps.img.outputs.repo }}@${DIGEST}
