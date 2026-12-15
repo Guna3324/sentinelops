@@ -8,7 +8,6 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ format('{0}/sentinelops-api', github.repository) }}
 
 jobs:
   build-scan-sign:
@@ -36,8 +35,8 @@ jobs:
       - name: Normalize lowercase image tag
         id: img
         run: |
-          LOWER_IMAGE=$(echo "${{ env.IMAGE_NAME }}" | tr '[:upper:]' '[:lower:]')
-          echo "repo=${{ env.REGISTRY }}/${LOWER_IMAGE}" >> "$GITHUB_OUTPUT"
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "repo=${{ env.REGISTRY }}/${OWNER}/sentinelops-api" >> "$GITHUB_OUTPUT"
 
       - name: Build container image
         working-directory: ./app
