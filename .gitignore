@@ -12,3 +12,8 @@ volume/
 __pycache__/
 *.pyc
 .DS_Store
+<<<<<<< Updated upstream
+=======
+volume/
+volume/
+>>>>>>> Stashed changes
