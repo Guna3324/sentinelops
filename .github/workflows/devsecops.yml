@@ -29,8 +29,8 @@ jobs:
         uses: docker/login-action@v4.2.0
         with:
           registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          username: Guna3324
+          password: ${{ secrets.GHCR_TOKEN }}
 
       - name: Normalize lowercase image tag
         id: img
@@ -71,3 +71,5 @@ jobs:
         run: |
           DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' ${{ steps.img.outputs.repo }}:${{ github.sha }} | cut -d'@' -f2)
           cosign sign --yes ${{ steps.img.outputs.repo }}@${DIGEST}
+
+
